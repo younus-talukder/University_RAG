@@ -31,4 +31,6 @@ def test_off_is_previous_entity_behavior(monkeypatch):
     monkeypatch.setenv("RAG_DOC_ENTITY", "off")
     assert assess_evidence(question, [item]) == assess_evidence(question, [{k: v for k, v in item.items() if k != "document_course_identity"}])
     monkeypatch.delenv("RAG_DOC_ENTITY", raising=False)
+    assert assess_evidence(question, [item]).status.value != "supported"
+    monkeypatch.setenv("RAG_DOC_ENTITY", "on")
     assert assess_evidence(question, [item]).status.value == "supported"

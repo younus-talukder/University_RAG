@@ -19,7 +19,7 @@ _HEADER_CODE = re.compile(
 
 
 def enabled() -> bool:
-    value = os.environ.get("RAG_DOC_ENTITY", "on").strip().casefold()
+    value = os.environ.get("RAG_DOC_ENTITY", "off").strip().casefold()
     if value not in {"on", "off"}:
         raise ValueError("RAG_DOC_ENTITY must be on or off")
     return value == "on"
