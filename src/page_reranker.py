@@ -14,7 +14,7 @@ WEIGHT_SHA256 = 'd9e3e081faff1eefb84019509b2f5558fd74c1a05a2c7db22f74174fcedb528
 
 
 def enabled() -> bool:
-    flag = os.environ.get('RAG_RERANKER', 'bge_v2_m3').strip().casefold()
+    flag = os.environ.get('RAG_RERANKER', 'off').strip().casefold()
     if flag not in {'bge_v2_m3', 'off'}:
         raise ValueError('RAG_RERANKER must be bge_v2_m3 or off')
     return flag == 'bge_v2_m3'

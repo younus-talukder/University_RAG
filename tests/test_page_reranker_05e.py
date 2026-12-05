@@ -51,6 +51,10 @@ def test_scoring_query_rewrite_or_original(monkeypatch):
     assert scorer.query == 'original'
 
 
-def test_default_flag_is_on(monkeypatch):
+def test_default_flag_is_off_and_preserves_order(monkeypatch):
     monkeypatch.delenv('RAG_RERANKER', raising=False)
-    assert module.enabled()
+    assert not module.enabled()
+    pool = [item('a', 1, 'a'), item('b', 2, 'b')]
+    result, trace = module.rerank_pages('query', pool)
+    assert result == pool
+    assert trace['rerank_latency_s'] == 0
