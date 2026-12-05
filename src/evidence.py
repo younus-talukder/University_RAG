@@ -12,6 +12,7 @@ from .query_normalization import (NON_COURSE_ASSESSMENT_PREFIXES, extract_course
 from .document_metadata import extract_document_metadata, metadata_fields_for_query
 from .course_rows import course_field_value
 from .repair_flags import repair_enabled
+from .doc_entity import enabled as doc_entity_enabled
 
 
 class SupportStatus(str, Enum):
@@ -256,6 +257,9 @@ def _entity_occurs(entity: RequestedEntity, text: str) -> bool:
 
 def _course_is_subject(entity: RequestedEntity, text: str, metadata: dict[str, Any] | None = None) -> bool:
     requested = entity.normalized
+    if (doc_entity_enabled() and metadata
+            and metadata.get("document_course_identity") == requested):
+        return True
     # R5b: a chunk of a single-course document that names no other course
     # inherits that document's course (annotate_document_ownership).
     if (metadata and metadata.get("document_owner_course") == requested

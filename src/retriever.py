@@ -21,6 +21,7 @@ from .config import (
 )
 from .embeddings import EmbeddingModel, get_embedding_model
 from .evidence import analyze_query
+from .doc_entity import document_identities, enabled as doc_entity_enabled
 from .fast_answer import detect_course_code, detect_runtime_intent, extract_week_number
 from .query_normalization import build_query_representations, dense_query_for_strategy, normalize_retrieval_text
 from .reranker import PairScorer, get_reranker_model, rerank_candidate_pool
@@ -502,6 +503,10 @@ class Retriever:
                 sparse_path=sparse_file,
                 configuration=self.embedding_model.configuration,
             )
+            if doc_entity_enabled():
+                identities = document_identities(self._artifact_cache[1])
+                for item in self._artifact_cache[1]:
+                    item["document_course_identity"] = identities.get(str(item.get("document_id") or ""))
             self._artifact_cache_key = key
         return self._artifact_cache
 
@@ -594,6 +599,8 @@ class Retriever:
                 "entity_type": item.get("entity_type"),
                 "entity_id": item.get("entity_id"),
                 "course_code": item.get("course_code"),
+                **({"document_course_identity": item.get("document_course_identity")}
+                   if doc_entity_enabled() else {}),
                 "field_types": item.get("field_types", []),
                 "dense_rank": item.get("dense_rank"),
                 "dense_score": item.get("dense_score"),
