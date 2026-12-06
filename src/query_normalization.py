@@ -48,6 +48,19 @@ SIMPLE_COURSE_RE = re.compile(
     r"(?:(?:\s*\(\s*([A-Za-z0-9]{1,4})\s*\))|([A-Za-z]))?(?![A-Za-z0-9])"
 )
 
+# Names of Latin letters as written in Bangla. This is used only by the
+# optional course-scoped retrieval path; existing query normalization is not
+# changed when that flag is off.
+BANGLA_LATIN_LETTERS = {
+    "ডাব্লিউ": "W", "ডবলিউ": "W", "এইচ": "H", "কিউ": "Q", "এক্স": "X",
+    "ওয়াই": "Y", "ওয়াই": "Y", "জেড": "Z", "এস": "S", "এফ": "F",
+    "এল": "L", "এম": "M", "এন": "N", "আর": "R", "আই": "I",
+    "ইউ": "U", "জি": "G", "জে": "J", "কে": "K", "পি": "P",
+    "ভি": "V", "টি": "T", "ডি": "D", "সি": "C", "বি": "B",
+    "ও": "O", "এ": "A", "ই": "E",
+}
+BANGLA_CODE_RE = re.compile(r"(?<![\w\u0980-\u09ff])([\u0980-\u09ff]{2,})\s*[- ]?\s*(\d{2,4})(?!\w)")
+
 
 @dataclass(frozen=True)
 class CourseEntity:
@@ -77,7 +90,7 @@ def normalize_unicode(text: str) -> str:
     return re.sub(r"\s+", " ", value).strip()
 
 
-def extract_course_entities(text: str) -> tuple[CourseEntity, ...]:
+def extract_course_entities(text: str, *, transliterate_bangla: bool = False) -> tuple[CourseEntity, ...]:
     value = normalize_unicode(text)
     matches: list[CourseEntity] = []
     occupied: list[tuple[int, int]] = []
@@ -118,6 +131,22 @@ def extract_course_entities(text: str) -> tuple[CourseEntity, ...]:
             canonical += f"({suffix.upper()})"
         matches.append(CourseEntity(match.group(0), canonical, re.sub(r"[^A-Za-z0-9]", "", canonical).upper(), match.span()))
         occupied.append(match.span())
+    if transliterate_bangla:
+        names = sorted(BANGLA_LATIN_LETTERS, key=len, reverse=True)
+        for match in BANGLA_CODE_RE.finditer(value):
+            prefix, number = match.groups()
+            letters = []
+            cursor = 0
+            while cursor < len(prefix):
+                name = next((name for name in names if prefix.startswith(name, cursor)), None)
+                if name is None:
+                    break
+                letters.append(BANGLA_LATIN_LETTERS[name])
+                cursor += len(name)
+            if cursor == len(prefix) and 2 <= len(letters) <= 12:
+                canonical = f"{''.join(letters)} {number}"
+                matches.append(CourseEntity(match.group(0), canonical,
+                                            ''.join(letters) + number, match.span()))
     return tuple(sorted(matches, key=lambda item: item.span))
 
 

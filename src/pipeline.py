@@ -40,6 +40,7 @@ from .fast_answer import build_extractive_answer, build_topic_answer, detect_run
 from .generator import generate_canonical_answer, realize_canonical_answer
 from .generator import capture_generation_prompts, rewrite_query_for_retrieval
 from .crosslingual import canonical_rewrite, crosslingual_assessment, fuse_queries
+from .course_scope import order_candidates as course_scope_order
 from .generation_context import build_verified_evidence_package, evidence_excerpts
 from .grounding_validator import validate_grounding
 from .language_detector import detect_language_details
@@ -324,6 +325,7 @@ def _answer_question_impl(
                 rewritten_pool = retriever.retrieve(valid_query, index_path=index_path, metadata_path=metadata_path)
                 original_pool = banglish_fuse(original_pool, rewritten_pool, RRF_K, len(original_pool))
         original_pool, rerank_trace = rerank_pages(valid_query or question, original_pool)
+        original_pool = course_scope_order(question, valid_query, original_pool, metadata)
         rerank_trace['rerank_retriever_depth'] = rerank_retriever_depth
         trace = _BANGLISH_TRACE.get()
         if trace is not None:
