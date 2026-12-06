@@ -9,9 +9,11 @@ from typing import Any, Sequence
 from .doc_entity import document_identities
 from .query_normalization import extract_course_entities
 
+DEFAULT_COURSE_SCOPE = "off"  # Step 8d DEV gate: 0/3 newly SUPPORTED answers correct.
+
 
 def enabled() -> bool:
-    value = os.environ.get("RAG_COURSE_SCOPE", "off").strip().casefold()
+    value = os.environ.get("RAG_COURSE_SCOPE", DEFAULT_COURSE_SCOPE).strip().casefold()
     if value not in {"on", "off"}:
         raise ValueError("RAG_COURSE_SCOPE must be on or off")
     return value == "on"
