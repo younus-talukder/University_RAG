@@ -12,7 +12,9 @@ from typing import Any, Callable, Dict
 
 from .banglish_norm import detected as banglish_detected, enabled as banglish_enabled, rewrite as banglish_rewrite, fuse as banglish_fuse
 from .page_reranker import enabled as page_reranker_enabled, rerank_pages
-from .answer_policy import effective_answer_field, evidence_value, format_exact_fact, format_structured_text, select_answer_strategy
+from .answer_policy import (effective_answer_field, evidence_value, format_exact_fact,
+                            format_structured_text, select_answer_strategy,
+                            citation_only_guard_enabled, is_citation_only_answer)
 from .answer_safety import answer_safety_failures, explicit_email_values, relation_compatible, requested_relation
 from .answerability import (
     AnswerabilityDecision, AnswerabilityStatus, EvidenceLevel, assess_answerability,
@@ -825,6 +827,8 @@ def _answer_question_impl(
         relation_values=relation.values if relation else (),
         cited_excerpt=citation_candidate.excerpt if citation_candidate else "",
     ) if answer else ()
+    if answer and citation_only_guard_enabled() and is_citation_only_answer(answer):
+        safety_failures = (*safety_failures, "CITATION_ONLY_ANSWER")
     if safety_failures:
         generation_rejection_reason = ",".join(safety_failures)
     generation_failed = generation_used and (

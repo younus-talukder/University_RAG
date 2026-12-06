@@ -34,3 +34,24 @@ def test_off_is_previous_entity_behavior(monkeypatch):
     assert assess_evidence(question, [item]).status.value != "supported"
     monkeypatch.setenv("RAG_DOC_ENTITY", "on")
     assert assess_evidence(question, [item]).status.value == "supported"
+
+
+def test_identity_fallback_preserves_original_selection(monkeypatch):
+    monkeypatch.setenv("RAG_DOC_ENTITY", "on")
+    question = "What is the course title of CSE 305?"
+    original_entity_only = chunk("one", 1, "Course Code: CSE 305")
+    identity_field = chunk("one", 2, "Course Title: Systems Analysis",
+                           document_course_identity="CSE305")
+    on = assess_evidence(question, [original_entity_only, identity_field])
+    monkeypatch.setenv("RAG_DOC_ENTITY", "off")
+    off = assess_evidence(question, [original_entity_only, identity_field])
+    assert on == off
+
+
+def test_identity_fallback_when_no_original_entity(monkeypatch):
+    question = "What is the course title of CSE 305?"
+    item = chunk("one", 2, "Course Title: Systems Analysis", document_course_identity="CSE305")
+    monkeypatch.setenv("RAG_DOC_ENTITY", "off")
+    assert assess_evidence(question, [item]).status.value != "supported"
+    monkeypatch.setenv("RAG_DOC_ENTITY", "on")
+    assert assess_evidence(question, [item]).status.value == "supported"

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass
 from typing import Literal, Mapping, Sequence
@@ -195,8 +196,35 @@ def format_structured_text(answer: str, language: Language) -> str:
     # Lists and explanations should normally use the generator. This fallback is
     # concise and language-bearing, but never pretends an English paragraph was translated.
     if language == "bangla":
-        return "প্রাসঙ্গিক তথ্যটি supporting evidence-এ রয়েছে; বিস্তারিত অংশটি নিচে citation-এ দেখুন।"
-    return "Relevant information supporting evidence-e ache; details citation-e dekhun."
+        return CITATION_ONLY_BANGLA
+    return CITATION_ONLY_BANGLISH
+
+
+CITATION_ONLY_BANGLA = "প্রাসঙ্গিক তথ্যটি supporting evidence-এ রয়েছে; বিস্তারিত অংশটি নিচে citation-এ দেখুন।"
+CITATION_ONLY_BANGLISH = "Relevant information supporting evidence-e ache; details citation-e dekhun."
+
+
+def citation_only_guard_enabled() -> bool:
+    value = os.environ.get("RAG_CITATION_ONLY_GUARD", "on").strip().casefold()
+    if value not in {"on", "off"}:
+        raise ValueError("RAG_CITATION_ONLY_GUARD must be on or off")
+    return value == "on"
+
+
+def is_citation_only_answer(answer: str) -> bool:
+    """Recognize pointer templates with no content beyond the pointer."""
+    content = " ".join(str(answer).split()).strip()
+    if content in {CITATION_ONLY_BANGLA, CITATION_ONLY_BANGLISH}:
+        return True
+    words = re.findall(r"[a-z]+", content.casefold())
+    pointer_words = {
+        "relevant", "information", "is", "in", "the", "supporting", "evidence",
+        "see", "citation", "details", "are", "available", "university",
+        "documents", "document", "from", "at", "below", "above", "please", "refer", "to",
+    }
+    return (bool(words) and set(words) <= pointer_words
+            and "relevant" in words and "information" in words
+            and ("evidence" in words or "citation" in words))
 
 
 def evidence_value(field: str, excerpts: Sequence[str]) -> str | None:

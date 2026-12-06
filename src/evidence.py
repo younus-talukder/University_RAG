@@ -255,9 +255,10 @@ def _entity_occurs(entity: RequestedEntity, text: str) -> bool:
     return entity.normalized in _normal(text)
 
 
-def _course_is_subject(entity: RequestedEntity, text: str, metadata: dict[str, Any] | None = None) -> bool:
+def _course_is_subject(entity: RequestedEntity, text: str, metadata: dict[str, Any] | None = None,
+                       *, allow_document_identity: bool = True) -> bool:
     requested = entity.normalized
-    if (doc_entity_enabled() and metadata
+    if (allow_document_identity and doc_entity_enabled() and metadata
             and metadata.get("document_course_identity") == requested):
         return True
     # R5b: a chunk of a single-course document that names no other course
@@ -557,6 +558,17 @@ def assess_evidence(question: str, retrieved: Sequence[dict[str, Any]]) -> Evide
     if request.ambiguous:
         return EvidenceAssessment(request, SupportStatus.AMBIGUOUS, (), request.ambiguity_reason)
 
+    # Document identity is a fallback for the whole candidate set. If any
+    # passage already satisfies the original entity check, preserve exactly
+    # the old evidence selection, including field and relation checks.
+    original_entity_found = any(
+        str(item.get("text", "")).strip() and all(
+            (_course_is_subject(entity, str(item.get("text", "")), item,
+                                allow_document_identity=False)
+             if entity.kind == "course_code" else _entity_occurs(entity, str(item.get("text", ""))))
+            for entity in request.entities
+        ) for item in retrieved
+    ) if request.entities else False
     verified: list[Evidence] = []
     verified_items: list[dict[str, Any]] = []
     for item in retrieved:
@@ -567,7 +579,8 @@ def assess_evidence(question: str, retrieved: Sequence[dict[str, Any]]) -> Evide
             entity
             for entity in request.entities
             if (
-                _course_is_subject(entity, text, item)
+                _course_is_subject(entity, text, item,
+                                   allow_document_identity=not original_entity_found)
                 if entity.kind == "course_code"
                 else _entity_occurs(entity, text)
             )
